@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CUENTAS ONLINE</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  font-family:Arial, sans-serif;
+  background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+  color:#fff;
+  margin:0;
+  padding:15px;
+}
+h1,h2{text-align:center}
+.container{max-width:1100px;margin:auto}
+
+.card{
+  background:#1e2a38;
+  border-radius:14px;
+  padding:20px;
+  margin-bottom:20px;
+}
+
+.services{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+  gap:16px;
+}
+
+.service{
+  background:#263445;
+  border-radius:12px;
+  padding:16px;
+}
+
+.service h3{
+  margin-top:0;
+  text-align:center;
+}
+
+.price{
+  font-size:16px;
+  margin:6px 0;
+  text-align:center;
+}
+
+select,input,button{
+  width:100%;
+  padding:14px;
+  margin-top:12px;
+  border:none;
+  border-radius:10px;
+  font-size:16px;
+}
+
+button{
+  background:#22c55e;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+button:hover{background:#16a34a}
+
+.hidden{display:none}
+
+.code{
+  background:#000;
+  padding:18px;
+  border-radius:10px;
+  text-align:center;
+  letter-spacing:2px;
+  font-size:22px;
+  margin-bottom:15px;
+}
+
+.note{
+  opacity:.85;
+  font-size:14px;
+  text-align:center;
+  line-height:1.4;
+}
+
+.info{
+  font-size:14px;
+  text-align:center;
+  opacity:.85;
+  margin:10px 0 20px;
+}
+
+/* MOBILE */
+@media(max-width:600px){
+  h1{font-size:24px}
+  h2{font-size:20px}
+  .price{font-size:18px}
+  button{font-size:18px}
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<!-- PUBLICO -->
+<div id="publico" class="card">
+<h1>CUENTAS ONLINE</h1>
+
+<div class="info">
+Los precios mostrados son <b>solo referenciales</b> y los descuentos se aplican únicamente cuando un referido activa una cuenta a su nombre.
+</div>
+
+<select id="refs">
+  <option value="0">0 referidos</option>
+  <option value="1">1 referido</option>
+  <option value="2">2 referidos</option>
+  <option value="3">3 referidos</option>
+  <option value="4">4 referidos</option>
+  <option value="5">5 referidos</option>
+  <option value="6">6 referidos</option>
+  <option value="7">7 o más</option>
+</select>
+
+<p id="descuentoSim" style="text-align:center;font-weight:bold">
+Descuento estimado: 0%
+</p>
+
+<div class="services" id="services"></div>
+
+<button id="btnRegistro">REGISTRARME Y OBTENER MI CÓDIGO</button>
+</div>
+
+<!-- REGISTRO -->
+<div id="registro" class="card hidden">
+<h2>Registro</h2>
+<input id="nombre" placeholder="Tu nombre">
+<button id="btnCrearCodigo">CREAR MI CÓDIGO</button>
+</div>
+
+<!-- RESULTADO -->
+<div id="resultado" class="card hidden">
+<h2>Tu código</h2>
+
+<div class="code" id="codigoFinal"></div>
+
+<button id="btnWhatsapp">ENVIAR CÓDIGO POR WHATSAPP</button>
+
+<p class="note">
+Enviá este código a nuestro WhatsApp y compartilo con la mayor cantidad de amigos o conocidos.<br><br>
+<b>Los descuentos se aplican únicamente cuando un referido activa una cuenta a su nombre.</b>
+</p>
+</div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
+import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAqrqoxeooSvc5bbIs3BNDGqpS-3S0mvnw",
+  authDomain: "servicios-onli.firebaseapp.com",
+  projectId: "servicios-onli"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+let servicios=[];
+let descuento=0;
+
+const limpiar=v=>Number(String(v).replace(/[^\d]/g,""))||0;
+
+async function cargarServicios(){
+  const snap=await getDocs(collection(db,"mis servicios"));
+  servicios=[];
+  snap.forEach(doc=>{
+    let precios=[];
+    Object.entries(doc.data()).forEach(([k,v])=>{
+      const m=k.match(/\d+/);
+      if(m) precios.push({meses:+m[0],valor:limpiar(v)});
+    });
+    precios.sort((a,b)=>a.meses-b.meses);
+    servicios.push({nombre:doc.id,precios});
+  });
+  render();
+}
+
+function render(){
+  services.innerHTML="";
+  servicios.forEach(s=>{
+    let html=`<div class="service"><h3>${s.nombre}</h3>`;
+    s.precios.forEach(p=>{
+      let f=Math.round(p.valor-(p.valor*descuento/100));
+      html+=`<div class="price">${p.meses} mes${p.meses>1?"es":""}: $${f}</div>`;
+    });
+    html+=`</div>`;
+    services.innerHTML+=html;
+  });
+}
+
+refs.addEventListener("change",()=>{
+  let r=+refs.value;
+  descuento = r>=7?35:r>=4?25:r>=1?15:0;
+  descuentoSim.innerText=`Descuento estimado: ${descuento}%`;
+  render();
+});
+
+btnRegistro.onclick=()=>{
+  publico.classList.add("hidden");
+  registro.classList.remove("hidden");
+};
+
+btnCrearCodigo.onclick=()=>{
+  if(!nombre.value) return alert("Ingresá tu nombre");
+  const codigo="ONLI-"+Math.random().toString(36).substring(2,7).toUpperCase();
+  registro.classList.add("hidden");
+  resultado.classList.remove("hidden");
+  codigoFinal.innerText=codigo;
+
+  btnWhatsapp.onclick=()=>{
+    window.open(
+      `https://wa.me/5493774444247?text=${encodeURIComponent("Hola, mi código es: "+codigo)}`,
+      "_blank"
+    );
+  };
+};
+
+cargarServicios();
+</script>
+
+</body>
+</html>
